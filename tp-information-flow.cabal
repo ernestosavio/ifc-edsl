@@ -25,7 +25,12 @@ source-repository head
 
 library
   exposed-modules:
+      Common
+      Eval
       Lib
+      Monads
+      Parser
+      PrettyPrinter
   other-modules:
       Paths_tp_information_flow
   autogen-modules:
@@ -35,6 +40,8 @@ library
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints
   build-depends:
       base >=4.7 && <5
+    , containers
+    , strict
   default-language: Haskell2010
 
 executable tp-information-flow-exe
@@ -48,6 +55,8 @@ executable tp-information-flow-exe
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       base >=4.7 && <5
+    , containers
+    , strict
     , tp-information-flow
   default-language: Haskell2010
 
@@ -63,5 +72,7 @@ test-suite tp-information-flow-test
   ghc-options: -Wall -Wcompat -Widentities -Wincomplete-record-updates -Wincomplete-uni-patterns -Wmissing-export-lists -Wmissing-home-modules -Wpartial-fields -Wredundant-constraints -threaded -rtsopts -with-rtsopts=-N
   build-depends:
       base >=4.7 && <5
+    , containers
+    , strict
     , tp-information-flow
   default-language: Haskell2010
