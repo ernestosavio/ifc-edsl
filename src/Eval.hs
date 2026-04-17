@@ -1,7 +1,12 @@
+{-# LANGUAGE StandaloneDeriving, FlexibleContexts, GeneralizedNewtypeDeriving, FlexibleInstances, MultiParamTypeClasses, UndecidableInstances #-}
+-- {-# LANGUAGE FlexibleInstances     #-}
+-- {-# LANGUAGE MultiParamTypeClasses #-}
+-- {-# LANGUAGE UndecidableInstances  #-}
+
 module Eval
-  ( evalExpr,          -- evaluador
-    evalStm,          -- evaluador
-    infer          -- inferidor de tipos
+  ( eval,          -- evaluador
+    stepStm,          -- evaluador
+    infer            -- inferidor de tipos
   )
 where
 
@@ -12,34 +17,41 @@ import            Data.Maybe
 import            Prelude            hiding ((>>=), fst ,snd) 
 import            Data.Strict.Tuple
 import            Control.Monad.State    
+import            Control.Monad.Except
 import            Control.Monad      (liftM, ap)
 
-
--- Estado que llevara la monada
-type State = Pair Env PC
 
 -- Entorno inicial
 initMemory :: Env
 initMemory = M.empty
 
--- Resultado (valores) de mi evaluacion monadica de expresiones
-type Value a = 
-  (MonadState Env m, MonadError Error m) => StateT Env (Either Error) a
+-- Monada de mis evaluadores
+type MemoryMonad a = StateT Env (Either Error) a
 
--- Resultado de mi evaluacion monadica de sentencias
--- type Memory a = ... TODO
+-- Monada mtl-style (puedo usar las funciones propias de cada monada
+-- sin utilizar lift)
+newtype Memory a = Result { runResult :: MemoryMonad a }
+  deriving (Functor, Applicative, Monad, MonadState Env, MonadError Error)
 
-evalExpr :: Expr a -> Value a
+
+eval :: Expr a -> a
+eval p = case (evalStateT (runResult (evalExpr p)) initMemory) of
+           (Left e)    -> error (show e)
+           (Right res) -> res 
+
+evalExpr :: Expr a -> Memory a
 evalExpr (LitInt n) = return n
 
-evalExpr (LitBool b) = return b
+evalExpr LitBTrue = return True
+
+evalExpr LitBFalse = return False
 
 evalExpr (Var name) = 
   do  {
-        env <- get();
-        case M.lookup(env) of
+        env <- get;
+        case (M.lookup name env) of
           Nothing -> throwError("Variable" ++ name ++ "not exists")
-          Just n -> return n
+          (Just n) -> return n
       }
 
 evalExpr (UMinus e) = 
@@ -52,24 +64,24 @@ evalExpr (Minus e1 e2) =
   do  {
         x <- evalExpr e1;
         y <- evalExpr e2;
-        return x - y
+        return (x - y)
       }
 
-evalExpr (Times x y) = 
+evalExpr (Times e1 e2) = 
   do  {
         x <- evalExpr e1;
         y <- evalExpr e2;
-        return x * y
+        return (x * y)
       }
 
-evalExpr (Div x y) = 
+evalExpr (Div e1 e2) = 
   do  {
         y <- evalExpr e2;
         case y of
           0 ->  throwError("Can not divide by zero")
           n ->  do  {
                       x <- evalExpr e1;
-                      return x `div` y
+                      return (x `div` y)
                     }
       }
 
@@ -77,53 +89,74 @@ evalExpr (Lt e1 e2) =
   do  {
         a <- evalExpr e1;
         b <- evalExpr e2;
-        return a < b
+        return (a < b)
       }
 
 evalExpr (Gt e1 e2) = 
   do  {
         a <- evalExpr e1;
         b <- evalExpr e2;
-        return a > b
+        return (a > b)
       }
 
 evalExpr (Eq e1 e2) = 
   do  {
         a <- evalExpr e1;
         b <- evalExpr e2;
-        return a == b
+        return (a == b)
       }
 
 evalExpr (And e1 e2) = 
   do  {
         a <- evalExpr e1;
         b <- evalExpr e2;
-        return a && b
+        return (a && b)
       }
 
 evalExpr (Or e1 e2) = 
   do  {
         a <- evalExpr e1;
         b <- evalExpr e2;
-        return a || b
+        return (a || b)
       }
 
-evalExpr (Not a) = 
+evalExpr (Not e) = 
   do  {
-        a <- evalExpr e1;
+        a <- evalExpr e;
         return (not a)
       }
 
-evalStm :: Memory -> Stm -> Memory
-evalStm m Skip = m
+stepStm :: Stm -> Memory Stm
+stepStm Skip = return Skip
 
-evalStm m (Ass v x) = m
+stepStm (Ass var e) = 
+  do  {
+        x <- evalExpr e;
+        env <- get;
+        put (M.insert var x env);
 
-evalStm m (Seq s1 s2) = m
+        return Skip
+      }
 
-evalStm m (If c s1 s2) = m
+stepStm (Seq Skip stm2) = return stm2 
+stepStm (Seq stm1 stm2) = 
+  do  {
+        s1 <- stepStm stm1;
+        
+        return (Seq s1 stm2)
+      }
 
-evalStm m (While c s) = m
+stepStm (If e stm1 stm2) = 
+  do  {
+        b <- evalExpr e;
+        if b then return stm1 else return stm2
+      }
+
+stepStm w@(While e stm) = 
+  do  {
+        b <- evalExpr e;
+        if b then return (Seq stm w) else return Skip
+      }
 
 -- TODO
 infer :: () 

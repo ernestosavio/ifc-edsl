@@ -1,6 +1,8 @@
-{-# LANGUAGE GADTs, StandaloneDeriving #-}
+{-# LANGUAGE GADTs, StandaloneDeriving, FlexibleContexts #-}
 
 module Common where
+
+import qualified  Data.Map.Strict    as M
 
 
 -- Representacion de variables
@@ -9,8 +11,9 @@ type Variable = String
 -- Representacion de expresiones
 data Expr a where
   -- Valores constantes
-  LitInt  :: Int -> Expr Int
-  LitBool :: Bool -> Expr Bool
+  LitInt    :: Int -> Expr Int
+  LitBTrue  :: Expr Bool
+  LitBFalse :: Expr Bool
 
   -- Variables
   Var :: Variable -> Expr Int -- Solo variables enteras
@@ -32,6 +35,7 @@ data Expr a where
   Eq ::Expr Int -> Expr Int -> Expr Bool
 deriving instance Show a => Show (Expr a)
 
+
 -- Sentencias
 data Stm =  Skip
          |  Ass   Variable  (Expr Int)
@@ -39,9 +43,6 @@ data Stm =  Skip
          |  If    (Expr Bool) Stm Stm
          |  While (Expr Bool) Stm
          deriving Show
-
--- Estado del programa
---type Memory = [(Variable, Int)]
 
 -- Entornos (Memoria del programa)
 type Env = M.Map Variable Int
@@ -55,5 +56,3 @@ data L =  Low
 
 -- Program Counter
 type PC = L
-
-

@@ -41,6 +41,7 @@ library
   build-depends:
       base >=4.7 && <5
     , containers
+    , mtl
     , strict
   default-language: Haskell2010
 
@@ -56,6 +57,7 @@ executable tp-information-flow-exe
   build-depends:
       base >=4.7 && <5
     , containers
+    , mtl
     , strict
     , tp-information-flow
   default-language: Haskell2010
@@ -73,6 +75,7 @@ test-suite tp-information-flow-test
   build-depends:
       base >=4.7 && <5
     , containers
+    , mtl
     , strict
     , tp-information-flow
   default-language: Haskell2010
