@@ -53,6 +53,14 @@ type Error = String
 -- Security Levels
 data L =  Low
        |  High
+       deriving (Show, Eq)
 
 -- Program Counter
 type PC = L
+
+
+-- Traza 
+type Trace = [String]
+
+-- Expresiones tipadas
+type TypedEnv = M.Map Variable L
