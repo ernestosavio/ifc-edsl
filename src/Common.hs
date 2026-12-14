@@ -1,66 +1,31 @@
-{-# LANGUAGE GADTs, StandaloneDeriving, FlexibleContexts #-}
-
 module Common where
 
-import qualified  Data.Map.Strict    as M
+--------------------------
+-- Posición en un archivo
+--------------------------
+type Line = Int
+type Column = Int
 
+data Pos = NoPos             -- No hay info de posición
+         | Pos !Line !Column -- Posición en un archivo.
 
--- Representacion de variables
-type Variable = String
+instance Semigroup Pos where
+  i <> NoPos = i
+  _ <> i     = i
 
--- Representacion de expresiones
-data Expr a where
-  -- Valores constantes
-  LitInt    :: Int -> Expr Int
-  LitBTrue  :: Expr Bool
-  LitBFalse :: Expr Bool
+instance Monoid Pos where
+  mempty = NoPos
 
-  -- Variables
-  Var :: Variable -> Expr Int -- Solo variables enteras
-  
-  -- Operaciones
-  -- Int
-  UMinus ::Expr Int -> Expr Int
-  Plus ::Expr Int -> Expr Int -> Expr Int
-  Minus ::Expr Int -> Expr Int -> Expr Int
-  Times ::Expr Int -> Expr Int -> Expr Int
-  Div ::Expr Int -> Expr Int -> Expr Int
+instance Show Pos where
+   show (Pos line column) = "("++show line++","++show column++")"
+   show NoPos = ""
 
-  -- Bool
-  Lt ::Expr Int -> Expr Int -> Expr Bool
-  Gt ::Expr Int -> Expr Int -> Expr Bool
-  And ::Expr Bool -> Expr Bool -> Expr Bool
-  Or ::Expr Bool -> Expr Bool -> Expr Bool
-  Not ::Expr Bool -> Expr Bool
-  Eq ::Expr Int -> Expr Int -> Expr Bool
-deriving instance Show a => Show (Expr a)
+---------------------
+-- Utility functions
+--------------------
+abort :: String -> a
+abort s = error ("INTERNAL ERROR: " ++ s)
 
-
--- Sentencias
-data Stm =  Skip
-         |  Ass   Variable  (Expr Int)
-         |  Seq   Stm  Stm
-         |  If    (Expr Bool) Stm Stm
-         |  While (Expr Bool) Stm
-         deriving Show
-
--- Entornos (Memoria del programa)
-type Env = M.Map Variable Int
-
--- Errores
-type Error = String
-
--- Security Levels
-data L =  Low
-       |  High
-       deriving (Show, Eq)
-
--- Program Counter
-type PC = L
-
-
--- Traza 
-type Trace = [String]
-
--- Expresiones tipadas
-type TypedEnv = M.Map Variable L
+infixl 1 |>
+(|>) :: a -> (a -> b) -> b
+x |> f = f x
